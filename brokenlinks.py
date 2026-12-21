@@ -316,7 +316,11 @@ def normalize_start(url: str) -> str:
     if any(ord(ch) < 32 or ord(ch) == 127 for ch in url):
         raise BlockedTarget("URL contains control characters")
     parts = urllib.parse.urlsplit(url)
-    if not parts.scheme:
+    if not parts.scheme or (
+        parts.scheme not in ("http", "https")
+        and not parts.netloc
+        and parts.path.split("/", 1)[0].isdigit()
+    ):
         url = "https://" + url
         parts = urllib.parse.urlsplit(url)
     if parts.scheme not in ("http", "https"):
