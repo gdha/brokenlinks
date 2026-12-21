@@ -448,7 +448,11 @@ def fetch(
             if read_body and status < 400:
                 ctype = response.headers.get("Content-Type", "").lower()
                 if not html_only or "html" in ctype or "xhtml" in ctype:
-                    body, truncated = _read_limited(response, body_limit)
+                    try:
+                        body, truncated = _read_limited(response, body_limit)
+                    except (requests.exceptions.RequestException, OSError) as exc:
+                        message, kind = _response_error(exc)
+                        return None, b"", message, kind, False
             return status, body, "", "", truncated
         finally:
             response.close()
