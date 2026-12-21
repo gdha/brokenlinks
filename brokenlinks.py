@@ -468,18 +468,22 @@ def extract_links(page_url: str, html: bytes) -> list[Link]:
         if resolved:
             base = resolved
     links: list[Link] = []
-    seen: set[str] = set()
+    by_url: dict[str, Link] = {}
     for tag in soup.find_all(["a", "area"]):
         href = tag.get("href")
         url = resolve_link(base, href)
-        if not url or url in seen:
+        if not url:
             continue
         rel = tag.get("rel") or []
         if isinstance(rel, str):
             rel = rel.split()
         nofollow = any(part.lower() == "nofollow" for part in rel)
-        seen.add(url)
-        links.append(Link(url, nofollow))
+        if url in by_url:
+            by_url[url].nofollow = by_url[url].nofollow and nofollow
+            continue
+        link = Link(url, nofollow)
+        by_url[url] = link
+        links.append(link)
     return links
 
 
